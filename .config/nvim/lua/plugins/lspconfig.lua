@@ -3,7 +3,7 @@ return {
 		"neovim/nvim-lspconfig",
 		event = { "BufReadPre", "BufNewFile" },
 		init = function()
-			vim.filetype.add({ extension = { glu = "gluon", rn = "rune" } })
+			vim.filetype.add({ extension = { fletch = "fletch", glu = "gluon", rn = "rune" } })
 		end,
 		dependencies = {
 			"saghen/blink.cmp",
@@ -59,6 +59,22 @@ return {
 				capabilities = capabilities,
 			})
 			vim.lsp.enable("gluon_ls")
+
+			-- CC supplies the SDK and asset catalog for managed workspace.ron projects.
+			vim.lsp.config("cc_fletch", {
+				cmd = function(dispatchers, config)
+					return vim.lsp.rpc.start({
+						"cc-fletch-lsp",
+						"--workspace",
+						config.root_dir,
+					}, dispatchers, { cwd = config.root_dir })
+				end,
+				filetypes = { "fletch" },
+				root_markers = { "workspace.ron" },
+				workspace_required = true,
+				capabilities = capabilities,
+			})
+			vim.lsp.enable("cc_fletch")
 
 			-- Current Roc compiler, not the older standalone roc_language_server.
 			vim.lsp.config("roc_ls", {
