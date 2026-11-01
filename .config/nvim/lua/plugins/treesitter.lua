@@ -18,6 +18,16 @@ return {
 				}
 			end,
 		})
+		vim.api.nvim_create_autocmd("User", {
+			group = vim.api.nvim_create_augroup("FletchTreesitter", { clear = true }),
+			pattern = "TSUpdate",
+			callback = function()
+				-- Build the private parser from its local checkout.
+				require("nvim-treesitter.parsers").fletch = {
+					install_info = { path = vim.fn.expand("~/Projects/treesitter"), queries = "queries" },
+				}
+			end,
+		})
 	end,
 	dependencies = {
 		{
