@@ -64,7 +64,7 @@ return {
 			vim.lsp.config("cc_fletch", {
 				cmd = function(dispatchers, config)
 					return vim.lsp.rpc.start({
-						"cc-fletch-lsp",
+						vim.fn.expand("~/.cargo/bin/cc-fletch-lsp"),
 						"--workspace",
 						config.root_dir,
 					}, dispatchers, { cwd = config.root_dir })
