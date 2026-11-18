@@ -1,6 +1,6 @@
 {
   "parent": {
-    "model": "openai/gpt-6.1-terra",
+    "model": "openai/gpt-6.2-sol",
     "thinking": "high"
   },
   "defaultSubagent": {
@@ -13,15 +13,15 @@
       "thinking": "high"
     },
     "advisor": {
-      "model": "openai/gpt-6-astra",
+      "model": "openai/gpt-6.2-astra",
       "thinking": "medium"
     },
     "worker": {
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.2-sol",
       "thinking": "medium"
     },
     "builder": {
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.2-sol",
       "thinking": "high"
     },
     "reviewer": {

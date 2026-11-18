@@ -47,10 +47,10 @@ test("missing device choices generate the shared OpenAI defaults", t => {
   applyModelChoices(fixture.agentDir);
   const settings = fixture.settings();
   assert.equal(settings.defaultProvider, "openai");
-  assert.equal(settings.defaultModel, "gpt-6.1-terra");
+  assert.equal(settings.defaultModel, "gpt-6.2-sol");
   assert.equal(settings.defaultThinkingLevel, "high");
-  assert.deepEqual(settings.subagents.agentOverrides.worker, { model: "openai/gpt-6.1-terra", thinking: "medium" });
-  assert.deepEqual(settings.subagents.agentOverrides.advisor, { model: "openai/gpt-6-astra", thinking: "medium" });
+  assert.deepEqual(settings.subagents.agentOverrides.worker, { model: "openai/gpt-6.2-sol", thinking: "medium" });
+  assert.deepEqual(settings.subagents.agentOverrides.advisor, { model: "openai/gpt-6.2-astra", thinking: "medium" });
   assert.deepEqual(settings.subagents.agentOverrides.reviewer, { model: "openai/gpt-6-luna", thinking: "high" });
   assert.equal(settings.subagents.agentOverrides.scout.disabled, true);
 });
@@ -58,11 +58,11 @@ test("missing device choices generate the shared OpenAI defaults", t => {
 test("device choices independently configure exact models and effort per role", t => {
   const fixture = setUp(t);
   fixture.local({
-    parent: { model: "openai-codex/gpt-6.1-sol", thinking: "medium" },
+    parent: { model: "openai-codex/gpt-6.2-sol", thinking: "medium" },
     defaultSubagent: { model: "openai-codex/gpt-6-luna" },
     agents: {
-      worker: { model: "openai-codex/gpt-6.1-sol" },
-      reviewer: { model: "openai-codex/gpt-6-astra", thinking: "low" },
+      worker: { model: "openai-codex/gpt-6.2-sol" },
+      reviewer: { model: "openai-codex/gpt-6.2-astra", thinking: "low" },
     },
   });
   applyModelChoices(fixture.agentDir);
@@ -71,10 +71,10 @@ test("device choices independently configure exact models and effort per role", 
   assert.equal(settings.defaultThinkingLevel, "medium");
   assert.equal(settings.subagents.defaultModel, "openai-codex/gpt-6-luna");
   assert.equal(settings.subagents.defaultThinking, "low");
-  assert.deepEqual(settings.subagents.agentOverrides.worker, { model: "openai-codex/gpt-6.1-sol", thinking: "medium" });
-  assert.deepEqual(settings.subagents.agentOverrides.reviewer, { model: "openai-codex/gpt-6-astra", thinking: "low" });
+  assert.deepEqual(settings.subagents.agentOverrides.worker, { model: "openai-codex/gpt-6.2-sol", thinking: "medium" });
+  assert.deepEqual(settings.subagents.agentOverrides.reviewer, { model: "openai-codex/gpt-6.2-astra", thinking: "low" });
   assert.deepEqual(settings.enabledModels, [
-    "openai-codex/gpt-6.1-sol", "openai-codex/gpt-6-luna", "openai/gpt-6-luna", "openai/gpt-6-astra", "openai/gpt-6.1-terra", "openai-codex/gpt-6-astra",
+    "openai-codex/gpt-6.2-sol", "openai-codex/gpt-6-luna", "openai/gpt-6-luna", "openai/gpt-6.2-astra", "openai/gpt-6.2-sol", "openai-codex/gpt-6.2-astra",
   ]);
   assert.deepEqual(settings.subagents.modelScope, { enforce: true, strict: true, allow: settings.enabledModels });
 });
@@ -82,16 +82,16 @@ test("device choices independently configure exact models and effort per role", 
 test("explicit device scopes allow additional models without changing role assignments", t => {
   const fixture = setUp(t);
   const supportedModels = [
-    "openai/gpt-6.1-terra",
+    "openai/gpt-6.2-sol",
     "openai/gpt-6-luna",
-    "openai/gpt-6-astra",
+    "openai/gpt-6.2-astra",
     "amazon-bedrock/us.anthropic.claude-fable-5-1",
   ];
   fixture.local({ supportedModels });
   applyModelChoices(fixture.agentDir);
   const settings = fixture.settings();
   assert.equal(settings.defaultProvider, "openai");
-  assert.equal(settings.defaultModel, "gpt-6.1-terra");
+  assert.equal(settings.defaultModel, "gpt-6.2-sol");
   assert.deepEqual(settings.enabledModels, supportedModels);
   assert.deepEqual(settings.subagents.modelScope, { enforce: true, strict: true, allow: supportedModels });
 });
@@ -99,7 +99,7 @@ test("explicit device scopes allow additional models without changing role assig
 test("explicit scopes cannot omit a configured role model", t => {
   const fixture = setUp(t);
   writeFileSync(join(fixture.agentDir, "settings.json"), '{"theme":"light"}');
-  fixture.local({ supportedModels: ["openai/gpt-6.1-terra", "openai/gpt-6-astra"] });
+  fixture.local({ supportedModels: ["openai/gpt-6.2-sol", "openai/gpt-6.2-astra"] });
   assert.throws(() => applyModelChoices(fixture.agentDir), /supportedModels must include configured models: openai\/gpt-6-luna/);
   assert.equal(readFileSync(join(fixture.agentDir, "settings.json"), "utf8"), '{"theme":"light"}');
 });
@@ -122,7 +122,7 @@ test("removing local choices restores defaults while preserving non-model runtim
     theme: "light", deviceId: "this-device", packages: ["local-package"],
     subagents: { agentOverrides: { worker: { tools: ["read"] } }, modelScope: { agents: { worker: { allow: ["old/model"] } } } },
   }));
-  fixture.local({ parent: { model: "openai-codex/gpt-6.1-sol" } });
+  fixture.local({ parent: { model: "openai-codex/gpt-6.2-sol" } });
   applyModelChoices(fixture.agentDir);
   rmSync(join(fixture.agentDir, "model-choices.local.json"));
   applyModelChoices(fixture.agentDir);
@@ -131,7 +131,7 @@ test("removing local choices restores defaults while preserving non-model runtim
   assert.equal(settings.theme, "light");
   assert.equal(settings.deviceId, "this-device");
   assert.deepEqual(settings.packages, ["local-package"]);
-  assert.deepEqual(settings.subagents.agentOverrides.worker, { model: "openai/gpt-6.1-terra", thinking: "medium", tools: ["read"] });
+  assert.deepEqual(settings.subagents.agentOverrides.worker, { model: "openai/gpt-6.2-sol", thinking: "medium", tools: ["read"] });
   assert.equal(settings.subagents.modelScope.agents, undefined);
 });
 
@@ -177,12 +177,12 @@ test("an active Pi settings lock is not stolen", t => {
 
 test("the launcher applies choices before forwarding arguments and the working directory", t => {
   const fixture = setUp(t);
-  fixture.local({ parent: { model: "openai-codex/gpt-6.1-sol" } });
-  const result = spawnSync("/bin/bash", [wrapper, "--model", "openai/gpt-6-astra", "two words"], {
+  fixture.local({ parent: { model: "openai-codex/gpt-6.2-sol" } });
+  const result = spawnSync("/bin/bash", [wrapper, "--model", "openai/gpt-6.2-astra", "two words"], {
     cwd: fixture.root, env: envFor(fixture.agentDir, fakePi(fixture.root)), encoding: "utf8",
   });
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(JSON.parse(result.stdout), { args: ["--model", "openai/gpt-6-astra", "two words"], cwd: fixture.root });
+  assert.deepEqual(JSON.parse(result.stdout), { args: ["--model", "openai/gpt-6.2-astra", "two words"], cwd: fixture.root });
   assert.equal(fixture.settings().defaultProvider, "openai-codex");
 });
 
