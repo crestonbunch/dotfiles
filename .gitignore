@@ -71,6 +71,7 @@
 .pi/agent/settings.json
 .pi/agent/model-choices.local.json
 !.pi/agent/settings.defaults.json
+!.pi/agent/keybindings.json
 !.pi/agent/model-defaults.json
 !.pi/agent/model-config.mjs
 !.pi/agent/README.md
