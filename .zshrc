@@ -31,7 +31,12 @@ bindkey '^S' history-incremental-search-forward
 # Zellij: attach to or create session based on current directory name
 zj() {
   local session_name=$(basename "$PWD" | tr . _)
-  zellij attach "$session_name" -c
+  if [[ -n ${ZELLIJ_SESSION_NAME:-} ]]; then
+    [[ $session_name == "$ZELLIJ_SESSION_NAME" ]] && return 0
+    zellij action switch-session --cwd "$PWD" -- "$session_name"
+  else
+    zellij attach "$session_name" -c
+  fi
 }
 
 autoload -Uz compinit && compinit
