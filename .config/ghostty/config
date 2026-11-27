@@ -1,7 +1,6 @@
 font-family = Maple Mono NF
 #font-family = FiraCode Nerd Font
 macos-option-as-alt = true
-keybind = shift+enter=text:\x1b\r
 
 # Zellij preserves sessions
 confirm-close-surface = false
