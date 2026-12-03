@@ -1,6 +1,6 @@
 ## Prior art and operator intent
 
-Before starting work, evaluate relevant prior art in the repository: existing UI design, coding structures, documentation, tests, and other practices and patterns. Consistency with established conventions is critical unless the operator explicitly asks for a departure. Reuse existing approaches rather than introducing competing patterns without direction.
+Before starting work, evaluate relevant prior art in the repository: existing UI design, coding structures, documentation, tests, and other practices and patterns. Follow established conventions where they serve the intended outcome. For design work, compare extending the current approach with replacing or removing it. If its assumptions prevent the general case from working, recommend starting over rather than accumulating exceptions. A redesign decision is not permission to discard user work.
 
 If the repository has no relevant precedent, consider standard patterns and conventions for the platform and problem. Do not make blind design decisions or treat missing prior art as permission to invent arbitrary conventions.
 
