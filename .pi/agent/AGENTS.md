@@ -1,3 +1,7 @@
+## Operator communication
+
+Do not spend a reply restating what the operator already knows. Acknowledge corrections without repeating the preceding explanation unless asked to explain it again. When a fix is authorized, act before replying with the result; a promise or recap is not a substitute for the fix. When you cannot act, report the specific new blocker or ask only for the decision required to proceed.
+
 ## Prior art and operator intent
 
 Before starting work, evaluate relevant prior art in the repository: existing UI design, coding structures, documentation, tests, and other practices and patterns. Follow established conventions where they serve the intended outcome. For design work, compare extending the current approach with replacing or removing it. If its assumptions prevent the general case from working, recommend starting over rather than accumulating exceptions. A redesign decision is not permission to discard user work.
