@@ -41,6 +41,9 @@ export const loadPersonalRules = (rulesDir: string): string =>
 const forcedRulesBlock =
   /(?:\n\n)?<!-- pi-personal-rules:start -->[\s\S]*?<!-- pi-personal-rules:end -->/g;
 
+const omitDefaultConcisionRule = (rules: string): string =>
+  rules.replace(/^- Be concise in your responses\r?\n/gm, "");
+
 export default (
   pi: ExtensionAPI,
   rulesDir = join(homedir(), ".agents", "rules", "personal"),
@@ -66,6 +69,19 @@ export default (
     },
   });
 
+  // Filter both the initial rules and later patches without taking over tool guidance.
+  pi.on("context_with_system", event => ({
+    messages: event.messages.map(message => {
+      if (message.role !== "system") return message;
+      const rules = message.sections?.rules;
+      if (typeof rules !== "string") return message;
+      const filtered = omitDefaultConcisionRule(rules);
+      return filtered === rules
+        ? message
+        : { ...message, sections: { ...message.sections, rules: filtered } };
+    }),
+  }));
+
   pi.on("before_agent_start", event => {
     const content = renderPersonalRules(rules);
     const options = event.systemPromptOptions;
@@ -77,7 +93,10 @@ export default (
     }
     // Pi renders forceSystemPrompt instead of sections for rewritten child prompts.
     if (typeof options.forceSystemPrompt === "string") {
-      const base = options.forceSystemPrompt.replace(forcedRulesBlock, "");
+      // Pi projects the forced text onto the request after the context hook.
+      const base = options.forceSystemPrompt
+        .replace(forcedRulesBlock, "")
+        .replace(/^<rules>\r?\n[\s\S]*?^<\/rules>$/gm, omitDefaultConcisionRule);
       options.forceSystemPrompt = section
         ? `${base}${
             base ? "\n\n" : ""

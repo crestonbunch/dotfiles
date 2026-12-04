@@ -56,6 +56,13 @@ node ~/.pi/agent/model-config.mjs --model reviewer
 untouched if it has no `model-config.mjs`; otherwise that directory must also
 contain the two shared defaults files.
 
+## Prompt customization
+
+`extensions/personal-rules.ts` loads the shared rules from
+`~/.agents/rules/personal/` and removes Pi's built-in response-length guideline
+from requests sent to the model. This keeps the other default instructions and
+does not modify the installed Pi package.
+
 ## Tests
 
 ```sh

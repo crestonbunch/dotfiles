@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Prose
 
-- Be concise, direct, and complete enough to understand. Remove repetition and filler, not the problem statement, causal link, or consequence. Prefer the shortest explanation that preserves the actual point. No praise or inflated claims.
+- Be direct and complete enough to understand. Preserve the problem statement, causal link, and consequence. No praise or inflated claims.
 - No em-dashes in prose. Preserve quotations/copied output.
 - Clear file paths. Report changes and verification.
 - No `Co-authored-by`, co-author lists, agent credits, or attribution/generated-by footers in commits or PRs.
@@ -20,4 +20,4 @@ alwaysApply: true
 - When requesting a decision, state the actual choice, your recommendation, and what depends on the answer. Do not turn implementation details or routine verification into product questions.
 - When the user signals confusion, identify the missing premise and explain it using a concrete example or a different structure. Do not merely repeat the abstraction or substitute more jargon. Reconsider whether the original claim or question was warranted.
 
-Use these principles as needed, not as a mandatory response template. Straightforward answers should remain short.
+Use these principles as needed, not as a mandatory response template.

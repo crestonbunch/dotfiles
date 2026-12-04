@@ -10,6 +10,8 @@ const piPackageRoot = join(dirname(realpathSync("/opt/homebrew/bin/pi")), "..", 
 const { DefaultResourceLoader, ExtensionRunner, ModelRuntime, SessionManager, SettingsManager, createAgentSession } = await import(pathToFileURL(join(piPackageRoot, "dist", "index.js")));
 const { InMemoryCredentialStore, fauxProvider, fauxAssistantMessage, getCurrentSystemPrompt } = await import(pathToFileURL(join(piPackageRoot, "node_modules", "@earendil-works", "pi-ai", "dist", "index.js")));
 
+const userTrigger = { messageType: "user", prompt: "task" };
+
 const forcedPromptRunner = async (t, root, rulesDir) => {
   let rendered;
   const boundary = "Worker role preamble\n\nChild boundary: do not delegate.\n";
@@ -143,8 +145,8 @@ test("forced child prompts render current rules once while preserving role and b
   writeFileSync(join(rulesDir, "task-execution.md"), contract);
   const { runner, boundary, renderedPrompt } = await forcedPromptRunner(t, root, rulesDir);
 
-  const first = await runner.emitBeforeAgentStart("task", undefined, { cwd: root });
-  const repeated = await runner.emitBeforeAgentStart("task", undefined, first.systemPromptOptions);
+  const first = await runner.emitBeforeAgentStart(userTrigger, { cwd: root });
+  const repeated = await runner.emitBeforeAgentStart(userTrigger, first.systemPromptOptions);
 
   assert.equal(repeated.systemPromptOptions.forceSystemPrompt, first.systemPromptOptions.forceSystemPrompt);
   assert.ok(renderedPrompt().startsWith(boundary), "forced child preamble and boundary must be preserved verbatim");
@@ -156,11 +158,11 @@ test("forced child prompts replace stale rule content after session reload", asy
   const { root, rulesDir } = rulesDirFor(t);
   writeFileSync(join(rulesDir, "routing.md"), "---\nalwaysApply: true\n---\nOld content\n");
   const { runner, renderedPrompt } = await forcedPromptRunner(t, root, rulesDir);
-  const first = await runner.emitBeforeAgentStart("task", undefined, { cwd: root });
+  const first = await runner.emitBeforeAgentStart(userTrigger, { cwd: root });
   writeFileSync(join(rulesDir, "routing.md"), "---\nalwaysApply: true\n---\nNew content\n");
 
   await runner.emit({ type: "session_start" });
-  await runner.emitBeforeAgentStart("task", undefined, first.systemPromptOptions);
+  await runner.emitBeforeAgentStart(userTrigger, first.systemPromptOptions);
 
   assert.ok(renderedPrompt().includes("New content"));
   assert.ok(!renderedPrompt().includes("Old content"));
@@ -171,21 +173,17 @@ test("empty rules remove only the owned block from a forced child prompt", async
   const { root, rulesDir } = rulesDirFor(t);
   writeFileSync(join(rulesDir, "routing.md"), "---\nalwaysApply: true\n---\nCurrent content\n");
   const { runner, boundary, renderedPrompt } = await forcedPromptRunner(t, root, rulesDir);
-  const first = await runner.emitBeforeAgentStart("task", undefined, { cwd: root });
+  const first = await runner.emitBeforeAgentStart(userTrigger, { cwd: root });
   rmSync(join(rulesDir, "routing.md"));
 
   await runner.emit({ type: "session_start" });
-  const empty = await runner.emitBeforeAgentStart("task", undefined, first.systemPromptOptions);
+  const empty = await runner.emitBeforeAgentStart(userTrigger, first.systemPromptOptions);
 
   assert.equal(renderedPrompt(), boundary);
   assert.equal(empty.systemPromptOptions.sections.personal_rules, undefined);
 });
 
-test("the SDK provider receives the shared contract in the forced child prompt", async t => {
-  const { root, rulesDir } = rulesDirFor(t);
-  const contract = readFileSync(new URL("../../../.agents/rules/personal/task-execution.md", import.meta.url), "utf8");
-  writeFileSync(join(rulesDir, "task-execution.md"), contract);
-  const boundary = "Read-only child role\n\nChild boundary: no parent authority.";
+const promptAtProvider = async (t, root, extensionFactories) => {
   const settingsManager = SettingsManager.inMemory();
   const loader = new DefaultResourceLoader({
     cwd: root,
@@ -196,10 +194,7 @@ test("the SDK provider receives the shared contract in the forced child prompt",
     noPromptTemplates: true,
     noThemes: true,
     noContextFiles: true,
-    extensionFactories: [
-      pi => { pi.on("before_agent_start", () => ({ systemPrompt: boundary })); },
-      pi => { personalRules(pi, rulesDir); },
-    ],
+    extensionFactories,
   });
   await loader.reload();
   assert.deepEqual(loader.getExtensions().errors, []);
@@ -224,8 +219,30 @@ test("the SDK provider receives the shared contract in the forced child prompt",
   t.after(() => session.dispose());
   await session.bindExtensions({});
 
-  await session.prompt("Check the forced prompt without a remote provider.");
+  await session.prompt("Check the prompt without a remote provider.");
+  return providerPrompt;
+};
 
+test("the SDK provider receives the default rules without the response-length guideline", async t => {
+  const { root, rulesDir } = rulesDirFor(t);
+  const providerPrompt = await promptAtProvider(t, root, [pi => personalRules(pi, rulesDir)]);
+
+  assert.doesNotMatch(providerPrompt, /Be concise in your responses/);
+  assert.match(providerPrompt, /- Show file paths clearly when working with files/);
+});
+
+test("the SDK provider receives the shared contract in the forced child prompt", async t => {
+  const { root, rulesDir } = rulesDirFor(t);
+  const contract = readFileSync(new URL("../../../.agents/rules/personal/task-execution.md", import.meta.url), "utf8");
+  writeFileSync(join(rulesDir, "task-execution.md"), contract);
+  const boundary = "Read-only child role\n\nChild boundary: no parent authority.";
+  const providerPrompt = await promptAtProvider(t, root, [
+    pi => { pi.on("before_agent_start", event => ({ systemPrompt: `${boundary}\n\n${event.systemPrompt}` })); },
+    pi => { personalRules(pi, rulesDir); },
+  ]);
+
+  assert.doesNotMatch(providerPrompt, /Be concise in your responses/);
+  assert.match(providerPrompt, /- Show file paths clearly when working with files/);
   assert.ok(providerPrompt.startsWith(boundary), "the provider must retain the forced role and child boundary");
   assert.ok(providerPrompt.includes(loadPersonalRules(rulesDir)), "the provider must see the actual shared contract");
   assert.equal(providerPrompt.split("## Personal rules").length, 2);
